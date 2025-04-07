@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.enmanuelbergling.path_power"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         minSdk = 33
