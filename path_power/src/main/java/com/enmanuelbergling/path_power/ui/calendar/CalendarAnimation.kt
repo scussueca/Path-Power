@@ -14,7 +14,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,34 +33,37 @@ import kotlin.random.Random
 const val TopAngle = 15f
 const val BottomAngle = 165f
 
+
+@OptIn(ExperimentalFoundationApi::class)
+val Anchors = DraggableAnchors {
+    PageState.Top at TopAngle
+    PageState.Bottom at BottomAngle
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Preview
 @Composable
 fun CalendarAnimation() {
 
-    val anchors = DraggableAnchors {
-        PageState.Top at TopAngle
-        PageState.Bottom at BottomAngle
-    }
+    var page by remember { mutableIntStateOf(1) }
+    val topState = rememberDragState(PageState.Top, page)
+    val bottomState = rememberDragState(PageState.Bottom, page)
 
-    val density = LocalDensity.current
-    val decayAnimationSpec = rememberSplineBasedDecay<Float>()
+    LaunchedEffect(topState.settledValue, bottomState.settledValue) {
 
-    val state = remember {
-        AnchoredDraggableState(
-            initialValue = PageState.Top,
-            anchors = anchors,
-            positionalThreshold = { distance: Float -> distance * .5f },
-            velocityThreshold = { with(density) { 80.dp.toPx() } },
-            decayAnimationSpec = decayAnimationSpec,
-            snapAnimationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
-        )
+        //Once the state change, the page will follow, since it is the key the state is reset
+        when {
+            topState.settledValue == PageState.Bottom -> page--
+            bottomState.settledValue == PageState.Top -> page++
+        }
     }
 
     Box(
         Modifier
             .fillMaxSize()
-            .anchoredDraggable(state, orientation = Orientation.Vertical),
+            .anchoredDraggable(topState, orientation = Orientation.Vertical)
+//            .anchoredDraggable(bottomState, orientation = Orientation.Vertical)
+        ,
         contentAlignment = Alignment.Center
     ) {
 
@@ -67,7 +74,7 @@ fun CalendarAnimation() {
             modifier = Modifier
                 .getPageModifier(
                     offset = TopAngle,
-                    color = MaterialTheme.colorScheme.tertiary,
+                    color =(page-1).color,
                 )
         )
 
@@ -75,14 +82,47 @@ fun CalendarAnimation() {
             modifier = Modifier
                 .getPageModifier(
                     offset = BottomAngle,
-                    color = MaterialTheme.colorScheme.secondary,
+                    color =(page+1).color,
                 )
         )
 
-        // Page
+        //Current Page
         Box(
             modifier = Modifier
-                .getPageModifier(state.requireOffset())
+                .getPageModifier(topState.requireOffset(), page.color)
+        )
+        Box(
+            modifier = Modifier
+                .getPageModifier(bottomState.requireOffset(), page.color)
+        )
+    }
+}
+
+typealias Page = Int
+val Page.color: Color @Composable
+get() = when(this){
+    0-> MaterialTheme.colorScheme.secondary
+    1-> MaterialTheme.colorScheme.primary
+    else-> MaterialTheme.colorScheme.tertiary
+}
+
+@Composable
+@OptIn(ExperimentalFoundationApi::class)
+private fun rememberDragState(
+    initialValue: PageState,
+    key: Any = Unit,
+): AnchoredDraggableState<PageState> = run {
+    val density = LocalDensity.current
+    val decayAnimationSpec = rememberSplineBasedDecay<Float>()
+
+    remember(key) {
+        AnchoredDraggableState(
+            initialValue = initialValue,
+            anchors = Anchors,
+            positionalThreshold = { distance: Float -> distance * .5f },
+            velocityThreshold = { with(density) { 80.dp.toPx() } },
+            decayAnimationSpec = decayAnimationSpec,
+            snapAnimationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
         )
     }
 }
@@ -92,15 +132,18 @@ val PageSize = DpSize(height = 150.dp, width = 210.dp)
 @Composable
 private fun Modifier.getPageModifier(
     offset: Float,
-    color: Color = MaterialTheme.colorScheme.primary
+    color: Color = MaterialTheme.colorScheme.primary,
+    mirror: Boolean = true
 ) = graphicsLayer {
     // Mirroring offset
-    rotationX = TopAngle - (offset - BottomAngle)
+    rotationX = if (mirror) getRotation(offset) else offset
     transformOrigin = TransformOrigin(.5f, 0f)
     cameraDistance = 15f
 }
     .size(PageSize)
     .background(color)
+
+private fun getRotation(offset: Float): Float = TopAngle - (offset - BottomAngle)
 
 enum class PageState {
     Top, Bottom
