@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.enmanuelbergling.path_power.ui.bottom_bar.JumpingBottomBar
 import com.enmanuelbergling.path_power.ui.bottom_bar.JumpingItem
+import com.enmanuelbergling.path_power.ui.calendar.CalendarAnimation
 import com.enmanuelbergling.path_power.ui.list.BasicBeehiveExample
 import com.enmanuelbergling.pathpower.ui.cars.model.Mate
 import com.enmanuelbergling.pathpower.ui.cars.navigation.CarsNavHost
@@ -67,25 +68,26 @@ class MainActivity : ComponentActivity() {
                         bottomBar = {
 //                            JumpBottomBarSample()
                         },
-                        contentWindowInsets = WindowInsets.statusBars,
-                        modifier = Modifier.drawBehind {
-                            drawRect(
-                                Brush.linearGradient(
-                                    listOf(SoftYellow, SofterYellow)
-                                )
-                            )
-                        },
-                        containerColor = Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.onBackground
+//                        contentWindowInsets = WindowInsets.statusBars,
+//                        modifier = Modifier.drawBehind {
+//                            drawRect(
+//                                Brush.linearGradient(
+//                                    listOf(SoftYellow, SofterYellow)
+//                                )
+//                            )
+//                        },
+//                        containerColor = Color.Transparent,
+//                        contentColor = MaterialTheme.colorScheme.onBackground
                     ) { paddingValues ->
 //                        AnimatedWavesWithAGSLPreview(Modifier.padding(paddingValues))
-                        SharedTransitionLayout(modifier = Modifier.padding(paddingValues)) {
-                            CardStack(
-                                list = WALLPAPERS,
-                                modifier = Modifier
-                                    .fillMaxSize(),
-                            )
-                        }
+//                        SharedTransitionLayout(modifier = Modifier.padding(paddingValues)) {
+//                            CardStack(
+//                                list = WALLPAPERS,
+//                                modifier = Modifier
+//                                    .fillMaxSize(),
+//                            )
+//                        }
+                        CalendarAnimation(Modifier.padding(paddingValues))
                     }
                 }
             }
